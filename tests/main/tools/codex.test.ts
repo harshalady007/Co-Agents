@@ -126,4 +126,42 @@ describe('codexAdapter.runTurn', () => {
     expect(call.argv[call.argv.indexOf('-C') + 1]).toBe(folder)
     expect(call.argv[call.argv.indexOf('-s') + 1]).toBe('read-only')
   })
+  it('unwraps an API error given as JSON text inside the message (seen with a real ChatGPT account)', () => {
+    const line = JSON.stringify({
+      type: 'turn.failed',
+      error: {
+        message:
+          '{\"type\":\"error\",\"status\":400,\"error\":{\"type\":\"invalid_request_error\",\"message\":\"The \'gpt-6.3-astra\' model is not supported when using Codex with a ChatGPT account.\",\"code\":\"model_not_found\",\"subreason\":\"model_not_in_accessible_catalog\"}}'
+      }
+    })
+    expect(parseCodexLine(line)).toEqual({
+      error: "The 'gpt-6.3-astra' model is not supported when using Codex with a ChatGPT account."
+    })
+    expect(
+      parseCodexLine(
+        JSON.stringify({
+          type: 'error',
+          message:
+            '{\"type\":\"error\",\"status\":400,\"error\":{\"type\":\"invalid_request_error\",\"message\":\"The \'gpt-6.3-astra\' model is not supported when using Codex with a ChatGPT account.\",\"code\":\"model_not_found\",\"subreason\":\"model_not_in_accessible_catalog\"}}'
+        })
+      )
+    ).toEqual({
+      error: "The 'gpt-6.3-astra' model is not supported when using Codex with a ChatGPT account."
+    })
+  })
+  it('a model the plan cannot use becomes model_unavailable', async () => {
+    const out =
+      JSON.stringify({
+        type: 'turn.failed',
+        error: {
+          message:
+            '{\"type\":\"error\",\"status\":400,\"error\":{\"type\":\"invalid_request_error\",\"message\":\"The \'gpt-6.3-astra\' model is not supported when using Codex with a ChatGPT account.\",\"code\":\"model_not_found\",\"subreason\":\"model_not_in_accessible_catalog\"}}'
+        }
+      }) + '\n'
+    const fb = fakeBinary({ stdout: out, exitCode: 1 })
+    expect(await codexAdapter.runTurn(req(fb.path))).toMatchObject({
+      ok: false,
+      error: { kind: 'model_unavailable' }
+    })
+  })
 })

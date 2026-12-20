@@ -23,4 +23,17 @@ describe('classifyError', () => {
       'not_signed_in'
     )
   })
+  it('detects models the subscription cannot use', () => {
+    expect(
+      classifyError(
+        "The 'gpt-6.3-astra' model is not supported when using Codex with a ChatGPT account."
+      )
+    ).toBe('model_unavailable')
+    expect(classifyError('model_not_found')).toBe('model_unavailable')
+    expect(
+      classifyError(
+        'There was an issue with the selected model (x). It may not exist or you may not have access to it.'
+      )
+    ).toBe('model_unavailable')
+  })
 })

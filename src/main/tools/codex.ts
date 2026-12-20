@@ -29,6 +29,18 @@ export function codexArgs(
   ]
 }
 
+/** Codex sometimes passes the API's JSON error body through as the message; keep only its text. */
+function unwrapApiError(message: string): string {
+  if (!message.trimStart().startsWith('{')) return message
+  try {
+    const body = JSON.parse(message) as { error?: { message?: unknown }; message?: unknown }
+    const inner = body.error?.message ?? body.message
+    return typeof inner === 'string' && inner ? inner : message
+  } catch {
+    return message
+  }
+}
+
 export function parseCodexLine(line: string): {
   message?: string
   error?: string
@@ -50,8 +62,9 @@ export function parseCodexLine(line: string): {
     return { message: o.item.text }
   }
   if (o.type === 'turn.completed') return { completed: true }
-  if (o.type === 'turn.failed') return { error: String(o.error?.message ?? 'Turn failed') }
-  if (o.type === 'error') return { error: String(o.message ?? 'Error') }
+  if (o.type === 'turn.failed')
+    return { error: unwrapApiError(String(o.error?.message ?? 'Turn failed')) }
+  if (o.type === 'error') return { error: unwrapApiError(String(o.message ?? 'Error')) }
   return {}
 }
 

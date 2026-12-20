@@ -37,4 +37,22 @@ describe('finalSummary', () => {
       'Not approved after 1 round'
     )
   })
+  it('explains how to pick another model', () => {
+    expect(
+      errorText(
+        {
+          kind: 'model_unavailable',
+          message:
+            "The 'gpt-6.3-astra' model is not supported when using Codex with a ChatGPT account.",
+          agent: 'codex'
+        },
+        10
+      )
+    ).toBe(
+      "ChatGPT can't use the model it was set to with your plan (The 'gpt-6.3-astra' model is not supported when using Codex with a ChatGPT account.). Run codex in a terminal, type /model and pick another one, or set -m <model> in Settings → Extra options for Codex. Then try again."
+    )
+    expect(errorText({ kind: 'model_unavailable', message: 'x', agent: 'claude' }, 10)).toBe(
+      "Claude can't use the model it was set to with your plan (x). Run claude in a terminal, type /model and pick another one, or set --model <model> in Settings → Extra options for Claude Code. Then try again."
+    )
+  })
 })

@@ -3,7 +3,13 @@ export type Role = 'lead' | 'reviewer'
 export type Mode = 'discussion' | 'folder'
 export type Verdict = 'APPROVED' | 'CHANGES NEEDED'
 export type ToolErrorKind =
-  'not_installed' | 'not_signed_in' | 'usage_limit' | 'timeout' | 'stopped' | 'crashed'
+  | 'not_installed'
+  | 'not_signed_in'
+  | 'usage_limit'
+  | 'model_unavailable'
+  | 'timeout'
+  | 'stopped'
+  | 'crashed'
 export interface ToolError {
   kind: ToolErrorKind
   message: string
