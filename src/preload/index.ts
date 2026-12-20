@@ -1,22 +1,24 @@
-import { contextBridge } from 'electron'
-import { electronAPI } from '@electron-toolkit/preload'
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import { CHANNELS, type CoAgentsApi } from '../shared/api'
+import type { RunEvent } from '../shared/types'
 
-// Custom APIs for renderer
-const api = {}
-
-// Use `contextBridge` APIs to expose Electron APIs to
-// renderer only if context isolation is enabled, otherwise
-// just add to the DOM global.
-if (process.contextIsolated) {
-  try {
-    contextBridge.exposeInMainWorld('electron', electronAPI)
-    contextBridge.exposeInMainWorld('api', api)
-  } catch (error) {
-    console.error(error)
-  }
-} else {
-  // @ts-ignore (define in dts)
-  window.electron = electronAPI
-  // @ts-ignore (define in dts)
-  window.api = api
+const api: CoAgentsApi = {
+  getStatus: () => ipcRenderer.invoke(CHANNELS.status),
+  openLogin: (agent) => ipcRenderer.invoke(CHANNELS.login, agent),
+  pickFolder: () => ipcRenderer.invoke(CHANNELS.pickFolder),
+  startRun: (config) => ipcRenderer.invoke(CHANNELS.start, config),
+  stopRun: (id) => ipcRenderer.invoke(CHANNELS.stop, id),
+  onRunEvent: (cb) => {
+    const listener = (_e: IpcRendererEvent, msg: { runId: string; event: RunEvent }): void => cb(msg.runId, msg.event)
+    ipcRenderer.on(CHANNELS.event, listener)
+    return () => ipcRenderer.removeListener(CHANNELS.event, listener)
+  },
+  listHistory: () => ipcRenderer.invoke(CHANNELS.list),
+  getRun: (id) => ipcRenderer.invoke(CHANNELS.get, id),
+  deleteRun: (id) => ipcRenderer.invoke(CHANNELS.remove, id),
+  exportRun: (id) => ipcRenderer.invoke(CHANNELS.export, id),
+  getSettings: () => ipcRenderer.invoke(CHANNELS.getSettings),
+  saveSettings: (s) => ipcRenderer.invoke(CHANNELS.saveSettings, s)
 }
+
+contextBridge.exposeInMainWorld('coAgents', api)
