@@ -10,6 +10,8 @@ export interface HistoryStore {
   list(): Promise<RunSummary[]>
   get(id: string): Promise<RunRecord | undefined>
   remove(id: string): Promise<void>
+  /** Marks runs left `running` by a crash or forced quit as stopped; returns how many. */
+  recoverInterrupted(): Promise<number>
 }
 
 export function createHistoryStore(dir: string): HistoryStore {
@@ -49,6 +51,19 @@ export function createHistoryStore(dir: string): HistoryStore {
     async get(id) {
       const file = fileFor(id)
       return file ? read(file) : undefined
+    },
+    async recoverInterrupted() {
+      let count = 0
+      for (const summary of await this.list()) {
+        if (summary.status !== 'running') continue
+        const r = await this.get(summary.id)
+        if (!r) continue
+        r.status = 'stopped'
+        r.error = { kind: 'stopped', message: 'The app closed before this task finished.' }
+        await this.save(r)
+        count++
+      }
+      return count
     },
     async remove(id) {
       const file = fileFor(id)

@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto'
+import { stat } from 'node:fs/promises'
+import { isAbsolute } from 'node:path'
 import { parse } from 'shell-quote'
 import {
   AGENT_LABEL,
@@ -11,6 +13,7 @@ import {
 } from '../shared/types'
 import type { HistoryStore } from './history/store'
 import { runCollaboration } from './orchestrator/run'
+import { unsafeExtraArgs } from './safety'
 import type { ToolAdapter } from './tools/types'
 import type { ChangeTracker } from './workspace/changes'
 
@@ -28,6 +31,13 @@ export function parseExtraArgs(text: string): string[] {
 }
 
 const AGENTS: AgentId[] = ['claude', 'codex']
+
+async function checkFolder(folder: string): Promise<void> {
+  if (!isAbsolute(folder)) throw new Error('Choose the folder again (it needs a full path).')
+  const st = await stat(folder).catch(() => undefined)
+  if (!st) throw new Error(`The folder ${folder} was not found. Choose it again.`)
+  if (!st.isDirectory()) throw new Error(`${folder} is not a folder.`)
+}
 
 export class RunManager {
   private current?: { id: string; controller: AbortController; done: Promise<void> }
@@ -50,10 +60,21 @@ export class RunManager {
     }
     this.current = reserved // reserve now so a double click can't start two runs
     try {
-      const [settings, statuses] = await Promise.all([
-        this.deps.settings(),
-        this.deps.getStatuses()
-      ])
+      if (config.mode === 'folder' && config.folder) await checkFolder(config.folder)
+      const settings = await this.deps.settings()
+      const extraArgs = {
+        claude: parseExtraArgs(settings.claudeExtraArgs),
+        codex: parseExtraArgs(settings.codexExtraArgs)
+      }
+      for (const a of AGENTS) {
+        const bad = unsafeExtraArgs(a, extraArgs[a])
+        if (bad.length) {
+          throw new Error(
+            `The extra options for ${AGENT_LABEL[a]} include ${bad.join(', ')}, which would change what it is allowed to do. Remove them in Settings.`
+          )
+        }
+      }
+      const statuses = await this.deps.getStatuses()
       const binaries = {} as Record<AgentId, string>
       for (const a of AGENTS) {
         const s = statuses[a]
@@ -80,10 +101,7 @@ export class RunManager {
         id,
         adapters: this.deps.adapters,
         binaries,
-        extraArgs: {
-          claude: parseExtraArgs(settings.claudeExtraArgs),
-          codex: parseExtraArgs(settings.codexExtraArgs)
-        },
+        extraArgs,
         timeoutMs: settings.turnTimeoutMin * 60000,
         tracker,
         signal: controller.signal,

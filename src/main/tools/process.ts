@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import path from 'node:path'
 import treeKill from 'tree-kill'
 
 export interface SpawnSpec {
@@ -30,6 +31,34 @@ export function resolveSpawn(binary: string, args: string[], platform: NodeJS.Pl
   return { command: binary, args, shell: false }
 }
 
+/** Keys that would make the CLIs bill an API account instead of the user's subscription. */
+const API_KEY_VARS = [
+  'ANTHROPIC_API_KEY',
+  'ANTHROPIC_AUTH_TOKEN',
+  'OPENAI_API_KEY',
+  'CODEX_API_KEY'
+]
+
+/**
+ * Environment for a CLI: no API keys, and the CLI's own folder first on PATH so the `node`
+ * it runs on (often installed alongside it, e.g. by nvm) is found even from a Dock-started app.
+ */
+export function childEnv(
+  binary: string,
+  env: NodeJS.ProcessEnv,
+  platform: NodeJS.Platform
+): NodeJS.ProcessEnv {
+  const out: NodeJS.ProcessEnv = { ...env }
+  for (const k of API_KEY_VARS) delete out[k]
+  const p = platform === 'win32' ? path.win32 : path.posix
+  const sep = platform === 'win32' ? ';' : ':'
+  const dir = p.dirname(binary)
+  const pathKey = Object.keys(out).find((k) => k.toUpperCase() === 'PATH') ?? 'PATH'
+  const current = (out[pathKey] ?? '').split(sep).filter((d) => d && d !== dir)
+  out[pathKey] = [dir, ...current].join(sep)
+  return out
+}
+
 export interface RunProcessOptions {
   binary: string
   args: string[]
@@ -57,9 +86,11 @@ export function runProcess(opts: RunProcessOptions): Promise<RunProcessResult> {
       resolve({ exitCode: null, stderr: '', timedOut: false, aborted: true })
       return
     }
-    const spec = resolveSpawn(opts.binary, opts.args, opts.platform ?? process.platform)
+    const platform = opts.platform ?? process.platform
+    const spec = resolveSpawn(opts.binary, opts.args, platform)
     const child = spawn(spec.command, spec.args, {
       cwd: opts.cwd,
+      env: childEnv(opts.binary, process.env, platform),
       shell: false,
       windowsVerbatimArguments: spec.windowsVerbatimArguments,
       windowsHide: true,

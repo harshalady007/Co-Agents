@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolveSpawn, runProcess } from '../../../src/main/tools/process'
+import { childEnv, resolveSpawn, runProcess } from '../../../src/main/tools/process'
 
 const node = process.execPath
 const never = new AbortController().signal
@@ -119,5 +119,60 @@ describe('runProcess', () => {
       onLine: () => {}
     })
     expect(r.spawnError).toBeTruthy()
+  })
+  it('child env drops API keys and puts the tool folder first on PATH', () => {
+    const env = childEnv(
+      '/home/a/.nvm/versions/node/v22/bin/codex',
+      {
+        PATH: '/usr/bin',
+        ANTHROPIC_API_KEY: 'k',
+        ANTHROPIC_AUTH_TOKEN: 't',
+        OPENAI_API_KEY: 'o',
+        CODEX_API_KEY: 'c',
+        HOME: '/home/a'
+      },
+      'linux'
+    )
+    expect(env.PATH).toBe('/home/a/.nvm/versions/node/v22/bin:/usr/bin')
+    expect(env.ANTHROPIC_API_KEY).toBeUndefined()
+    expect(env.ANTHROPIC_AUTH_TOKEN).toBeUndefined()
+    expect(env.OPENAI_API_KEY).toBeUndefined()
+    expect(env.CODEX_API_KEY).toBeUndefined()
+    expect(env.HOME).toBe('/home/a')
+  })
+  it('runProcess gives the child the cleaned env', async () => {
+    process.env.ANTHROPIC_API_KEY = 'secret-test'
+    const lines: string[] = []
+    try {
+      await runProcess({
+        binary: node,
+        args: ['-e', 'console.log(String(process.env.ANTHROPIC_API_KEY))'],
+        cwd: process.cwd(),
+        stdin: '',
+        timeoutMs: 5000,
+        signal: never,
+        onLine: (l) => lines.push(l)
+      })
+    } finally {
+      delete process.env.ANTHROPIC_API_KEY
+    }
+    expect(lines).toEqual(['undefined'])
+  })
+  it('stop kills grandchildren that hold stdout open', async () => {
+    if (process.platform === 'win32') return
+    const ac = new AbortController()
+    setTimeout(() => ac.abort(), 100)
+    const t0 = Date.now()
+    const r = await runProcess({
+      binary: '/bin/sh',
+      args: ['-c', 'sleep 30 & sleep 30'],
+      cwd: process.cwd(),
+      stdin: '',
+      timeoutMs: 10000,
+      signal: ac.signal,
+      onLine: () => {}
+    })
+    expect(r.aborted).toBe(true)
+    expect(Date.now() - t0).toBeLessThan(3000)
   })
 })

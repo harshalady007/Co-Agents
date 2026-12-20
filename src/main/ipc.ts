@@ -2,10 +2,17 @@ import { BrowserWindow, dialog, ipcMain } from 'electron'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { CHANNELS } from '../shared/api'
-import type { AgentId, RunConfig, Settings, ToolStatus } from '../shared/types'
+import {
+  AGENT_LABEL,
+  type AgentId,
+  type RunConfig,
+  type Settings,
+  type ToolStatus
+} from '../shared/types'
 import { createHistoryStore } from './history/store'
 import { toMarkdown } from './history/markdown'
-import { RunManager } from './runManager'
+import { parseExtraArgs, RunManager } from './runManager'
+import { unsafeExtraArgs } from './safety'
 import { loadSettings, saveSettings } from './settings'
 import { claudeAdapter } from './tools/claude'
 import { codexAdapter } from './tools/codex'
@@ -67,8 +74,15 @@ export function registerIpc(
     adapters: { claude: claudeAdapter, codex: codexAdapter },
     getStatuses,
     startTracking,
-    send: (e) => getWindow()?.webContents.send(CHANNELS.event, e)
+    send: (e) => {
+      const win = getWindow()
+      if (win && !win.isDestroyed() && !win.webContents.isDestroyed())
+        win.webContents.send(CHANNELS.event, e)
+    }
   })
+
+  // Runs left 'running' by a crash or forced quit can never finish now.
+  void history.recoverInterrupted().catch((err) => console.error('History recovery failed', err))
 
   ipcMain.handle(CHANNELS.status, () => getStatuses())
   ipcMain.handle(CHANNELS.login, async (_e, agent: unknown) => {
@@ -111,8 +125,20 @@ export function registerIpc(
     return true
   })
   ipcMain.handle(CHANNELS.getSettings, () => settings())
-  ipcMain.handle(CHANNELS.saveSettings, (_e, s: unknown) =>
-    saveSettings(settingsFile, s as Settings)
-  )
+  ipcMain.handle(CHANNELS.saveSettings, (_e, s: unknown) => {
+    const next = s as Settings
+    for (const [agent, text] of [
+      ['claude', next.claudeExtraArgs],
+      ['codex', next.codexExtraArgs]
+    ] as const) {
+      const bad = unsafeExtraArgs(agent, parseExtraArgs(text ?? ''))
+      if (bad.length) {
+        throw new Error(
+          `These ${AGENT_LABEL[agent]} options aren't allowed because they change what it may do: ${bad.join(', ')}`
+        )
+      }
+    }
+    return saveSettings(settingsFile, next)
+  })
   return manager
 }

@@ -14,4 +14,13 @@ describe('classifyError', () => {
   it('falls back to crashed', () => {
     expect(classifyError('segfault')).toBe('crashed')
   })
+  it('detects the real Claude subscription limit and expiry messages', () => {
+    expect(classifyError("You've hit your session limit · resets 3pm")).toBe('usage_limit')
+    expect(classifyError("You've hit your limit · resets 5am (Europe/London)")).toBe('usage_limit')
+    expect(classifyError("You've hit your monthly spend limit")).toBe('usage_limit')
+    expect(classifyError("You've hit your fast limit")).toBe('usage_limit')
+    expect(classifyError('OAuth token has expired. Please obtain a new token')).toBe(
+      'not_signed_in'
+    )
+  })
 })

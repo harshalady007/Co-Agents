@@ -49,4 +49,17 @@ describe('history store', () => {
     await s.remove(sampleRecord().id)
     expect(await s.list()).toEqual([])
   })
+  it('marks runs left running by a crash as stopped', async () => {
+    const s = createHistoryStore(dir())
+    await s.save(sampleRecord({ status: 'running', final: undefined }))
+    await s.save(sampleRecord({ id: ID2 }))
+    expect(await s.recoverInterrupted()).toBe(1)
+    const r = await s.get(sampleRecord().id)
+    expect(r?.status).toBe('stopped')
+    expect(r?.error).toEqual({
+      kind: 'stopped',
+      message: 'The app closed before this task finished.'
+    })
+    expect((await s.get(ID2))?.status).toBe('done')
+  })
 })

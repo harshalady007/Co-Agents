@@ -1,3 +1,6 @@
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { RunManager, type RunManagerDeps } from '../../src/main/runManager'
 import type { ToolAdapter, TurnRequest, TurnResult } from '../../src/main/tools/types'
@@ -109,9 +112,10 @@ describe('RunManager', () => {
       startTracking: async (f) => (tracked.push(f), { changes: async () => 'DIFF' })
     })
     const m = new RunManager(d)
-    await m.start({ ...config, mode: 'folder', folder: '/w' })
+    const folder = mkdtempSync(join(tmpdir(), 'rm-'))
+    await m.start({ ...config, mode: 'folder', folder })
     await m.waitForIdle()
-    expect(tracked).toEqual(['/w'])
+    expect(tracked).toEqual([folder])
     expect(codex.reqs[0].prompt).toContain('DIFF')
   })
   it('stop aborts and the saved record is stopped', async () => {
@@ -191,5 +195,30 @@ describe('RunManager', () => {
     await m.waitForIdle()
     await expect(restarted).resolves.toBeTypeOf('string')
     await m.waitForIdle()
+  })
+  it('refuses unsafe extra options before starting', async () => {
+    const { d, claude } = deps({
+      settings: async () => ({
+        ...DEFAULT_SETTINGS,
+        claudeExtraArgs: '--dangerously-skip-permissions',
+        codexExtraArgs: ''
+      })
+    })
+    await expect(new RunManager(d).start(config)).rejects.toThrow(
+      /Claude.*--dangerously-skip-permissions/
+    )
+    expect(claude.reqs).toHaveLength(0)
+  })
+  it('folder mode refuses a folder that does not exist or is a file', async () => {
+    const { d } = deps()
+    await expect(
+      new RunManager(d).start({ ...config, mode: 'folder', folder: '/no/such/folder' })
+    ).rejects.toThrow(/folder.*(not found|doesn't exist)/i)
+    await expect(
+      new RunManager(d).start({ ...config, mode: 'folder', folder: __filename })
+    ).rejects.toThrow(/not a folder/i)
+    await expect(
+      new RunManager(d).start({ ...config, mode: 'folder', folder: 'relative/dir' })
+    ).rejects.toThrow(/full path/i)
   })
 })

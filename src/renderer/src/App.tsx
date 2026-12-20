@@ -51,6 +51,7 @@ export default function App(): React.JSX.Element {
   const [folderWarning, setFolderWarning] = useState<string>()
   const [loginHint, setLoginHint] = useState<string>()
   const [fromHistory, setFromHistory] = useState(false)
+  const [starting, setStarting] = useState(false)
   // Events for a new run can arrive before startRun() resolves, so the id is also learned from the first event.
   const runIdRef = useRef<string | undefined>(undefined)
   const startingRef = useRef(false)
@@ -92,15 +93,17 @@ export default function App(): React.JSX.Element {
     }
   }, [refreshStatus, refreshHistory])
 
-  const running = runId !== undefined
+  const running = runId !== undefined || starting
 
   const start = async (): Promise<void> => {
     setError(undefined)
     dispatch({ type: 'reset' })
     setViewingId(undefined)
     setFromHistory(false)
+    if (startingRef.current) return
     runIdRef.current = undefined
     startingRef.current = true
+    setStarting(true)
     try {
       const id = await api.startRun({
         task: draft.task,
@@ -124,6 +127,7 @@ export default function App(): React.JSX.Element {
       void refreshStatus()
     } finally {
       startingRef.current = false
+      setStarting(false)
     }
   }
 
@@ -179,7 +183,12 @@ export default function App(): React.JSX.Element {
   }
 
   const saveSettings = async (s: Settings): Promise<void> => {
-    await api.saveSettings(s)
+    try {
+      await api.saveSettings(s)
+    } catch (e) {
+      window.alert(cleanError(e)) // keep the dialog open so the options can be fixed
+      return
+    }
     setSettings(await api.getSettings())
     setShowSettings(false)
     void refreshStatus()

@@ -12,7 +12,8 @@ const base = [
   'stream-json',
   '--verbose',
   '--include-partial-messages',
-  '--no-session-persistence'
+  '--no-session-persistence',
+  '--strict-mcp-config'
 ]
 
 function req(binary: string, over: Partial<TurnRequest> = {}): TurnRequest & { chunks: string[] } {
@@ -165,5 +166,11 @@ describe('claudeAdapter.runTurn', () => {
       ok: false,
       error: { kind: 'stopped' }
     })
+  })
+  it('an empty result keeps the streamed text', async () => {
+    const out =
+      '{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Streamed"}}}\n{"type":"result","subtype":"success","is_error":false,"result":""}\n'
+    const fb = fakeBinary({ stdout: out })
+    expect(await claudeAdapter.runTurn(req(fb.path))).toEqual({ ok: true, text: 'Streamed' })
   })
 })

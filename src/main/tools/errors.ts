@@ -1,9 +1,10 @@
 import type { ToolError, ToolErrorKind } from '../../shared/types'
 import type { RunProcessResult } from './process'
 
-const USAGE = /(usage|rate)[ -]?limit|limit (reached|exceeded)|too many requests|\b429\b|quota/i
+const USAGE =
+  /(usage|rate)[ -]?limit|limit (reached|exceeded)|hit your (\w+ ){0,2}limit|limit · resets|too many requests|\b429\b|quota/i
 const SIGN_IN =
-  /not (logged|signed) in|please (run )?\/?login|unauthori[sz]ed|\b401\b|authenticat|invalid api key/i
+  /not (logged|signed) in|please (run )?\/?login|unauthori[sz]ed|\b401\b|authenticat|invalid api key|token has expired|expired token/i
 
 export function classifyError(text: string): ToolErrorKind {
   if (USAGE.test(text)) return 'usage_limit'

@@ -10,7 +10,9 @@ const BASE_ARGS = [
   'stream-json',
   '--verbose',
   '--include-partial-messages',
-  '--no-session-persistence'
+  '--no-session-persistence',
+  // Ignore the user's own MCP servers, whose tools could write even in read-only turns.
+  '--strict-mcp-config'
 ]
 
 export function claudeArgs(req: { role: Role; mode: Mode; extraArgs: string[] }): string[] {
@@ -96,7 +98,7 @@ export const claudeAdapter: ToolAdapter = {
       })
       const failure = processFailure(proc, error, req.timeoutMs)
       if (failure) return { ok: false, error: failure, partialText: streamed }
-      return { ok: true, text: final ?? streamed }
+      return { ok: true, text: final || streamed }
     })
   }
 }
