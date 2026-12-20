@@ -1,4 +1,12 @@
-import type { AgentId, RunConfig, RunEvent, RunRecord, RunSummary, Settings, ToolStatus } from './types'
+import type {
+  AgentId,
+  RunConfig,
+  RunEvent,
+  RunRecord,
+  RunSummary,
+  Settings,
+  ToolStatus
+} from './types'
 
 /** What the preload script exposes to the window as `window.coAgents`. */
 export interface CoAgentsApi {

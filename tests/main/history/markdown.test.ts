@@ -13,16 +13,28 @@ describe('toMarkdown', () => {
     expect(md).not.toContain('## Open objections')
   })
   it('limits the title to 80 characters', () => {
-    expect(toMarkdown(sampleRecord({ task: 'x'.repeat(200) })).split('\n')[0].length).toBeLessThanOrEqual(82)
+    expect(
+      toMarkdown(sampleRecord({ task: 'x'.repeat(200) })).split('\n')[0].length
+    ).toBeLessThanOrEqual(82)
   })
   it('shows open objections when not approved', () => {
-    const md = toMarkdown(sampleRecord({ final: { answer: 'A', approved: false, rounds: 3, openObjections: 'still wrong' } }))
+    const md = toMarkdown(
+      sampleRecord({
+        final: { answer: 'A', approved: false, rounds: 3, openObjections: 'still wrong' }
+      })
+    )
     expect(md).toContain('Not approved after 3 rounds')
     expect(md).toContain('## Open objections')
     expect(md).toContain('still wrong')
   })
   it('shows the error for failed runs', () => {
-    const md = toMarkdown(sampleRecord({ status: 'failed', final: undefined, error: { kind: 'usage_limit', message: 'limit hit', agent: 'codex' } }))
+    const md = toMarkdown(
+      sampleRecord({
+        status: 'failed',
+        final: undefined,
+        error: { kind: 'usage_limit', message: 'limit hit', agent: 'codex' }
+      })
+    )
     expect(md).toContain('limit hit')
   })
 })

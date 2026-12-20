@@ -7,7 +7,10 @@ function title(task: string): string {
 
 export function toMarkdown(r: RunRecord): string {
   const out: string[] = [`# ${title(r.task)}`, '']
-  out.push(`${new Date(r.createdAt).toLocaleString()} · ${AGENT_LABEL[r.lead]} led, ${AGENT_LABEL[r.reviewer]} reviewed · ${r.mode === 'folder' ? `folder: ${r.folder}` : 'discussion'}`, '')
+  out.push(
+    `${new Date(r.createdAt).toLocaleString()} · ${AGENT_LABEL[r.lead]} led, ${AGENT_LABEL[r.reviewer]} reviewed · ${r.mode === 'folder' ? `folder: ${r.folder}` : 'discussion'}`,
+    ''
+  )
   out.push('## Task', '', r.task, '')
   if (r.final) {
     out.push('## Final answer', '')
@@ -24,11 +27,21 @@ export function toMarkdown(r: RunRecord): string {
     }
   }
   if (r.error) {
-    out.push(`## Run ${r.status}`, '', `${r.error.agent ? `${AGENT_LABEL[r.error.agent]}: ` : ''}${r.error.message}`, '')
+    out.push(
+      `## Run ${r.status}`,
+      '',
+      `${r.error.agent ? `${AGENT_LABEL[r.error.agent]}: ` : ''}${r.error.message}`,
+      ''
+    )
   }
   out.push('## Conversation', '')
   for (const t of r.turns) {
-    out.push(`### Round ${t.round} · ${AGENT_LABEL[t.agent]} (${t.role})`, '', t.text || '_(no text)_', '')
+    out.push(
+      `### Round ${t.round} · ${AGENT_LABEL[t.agent]} (${t.role})`,
+      '',
+      t.text || '_(no text)_',
+      ''
+    )
   }
   return out.join('\n')
 }

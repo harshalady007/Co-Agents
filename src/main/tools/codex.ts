@@ -29,7 +29,12 @@ export function codexArgs(
   ]
 }
 
-export function parseCodexLine(line: string): { message?: string; error?: string; completed?: boolean } {
+export function parseCodexLine(line: string): {
+  message?: string
+  error?: string
+  completed?: boolean
+} {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON from the CLI
   let o: any
   try {
     o = JSON.parse(line)
@@ -37,7 +42,11 @@ export function parseCodexLine(line: string): { message?: string; error?: string
     return {}
   }
   if (!o || typeof o !== 'object') return {}
-  if (o.type === 'item.completed' && o.item?.type === 'agent_message' && typeof o.item.text === 'string') {
+  if (
+    o.type === 'item.completed' &&
+    o.item?.type === 'agent_message' &&
+    typeof o.item.text === 'string'
+  ) {
     return { message: o.item.text }
   }
   if (o.type === 'turn.completed') return { completed: true }

@@ -65,7 +65,10 @@ export async function findBinary(
   const dirs = augmentPath(env, platform).split(delimiter(platform))
   const exts =
     platform === 'win32'
-      ? (env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD').split(';').filter(Boolean).map((e) => e.toLowerCase())
+      ? (env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD')
+          .split(';')
+          .filter(Boolean)
+          .map((e) => e.toLowerCase())
       : ['']
   for (const dir of dirs) {
     for (const ext of exts) {
@@ -93,15 +96,22 @@ export async function getToolStatus(agent: AgentId, settings: Settings): Promise
     signal: new AbortController().signal,
     onLine: (l) => lines.push(l)
   })
-  if (proc.timedOut) return { installed: true, path: binary, signedIn: false, detail: 'status check timed out' }
-  if (proc.spawnError) return { installed: true, path: binary, signedIn: false, detail: proc.spawnError }
+  if (proc.timedOut)
+    return { installed: true, path: binary, signedIn: false, detail: 'status check timed out' }
+  if (proc.spawnError)
+    return { installed: true, path: binary, signedIn: false, detail: proc.spawnError }
   const output = lines.join('\n').trim()
   if (agent === 'claude') {
     try {
       const parsed = JSON.parse(output) as { loggedIn?: boolean }
       return { installed: true, path: binary, signedIn: parsed.loggedIn === true }
     } catch {
-      return { installed: true, path: binary, signedIn: false, detail: output || proc.stderr.trim() }
+      return {
+        installed: true,
+        path: binary,
+        signedIn: false,
+        detail: output || proc.stderr.trim()
+      }
     }
   }
   const signedIn = proc.exitCode === 0

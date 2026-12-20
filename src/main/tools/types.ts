@@ -13,8 +13,7 @@ export interface TurnRequest {
 }
 
 export type TurnResult =
-  | { ok: true; text: string }
-  | { ok: false; error: ToolError; partialText: string }
+  { ok: true; text: string } | { ok: false; error: ToolError; partialText: string }
 
 export interface ToolAdapter {
   id: AgentId

@@ -15,7 +15,10 @@ function folder(files: Record<string, string | Buffer>): string {
 }
 
 function git(dir: string, ...args: string[]): string {
-  return execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', ...args], { cwd: dir, encoding: 'utf8' })
+  return execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', ...args], {
+    cwd: dir,
+    encoding: 'utf8'
+  })
 }
 
 describe('startTracking (plain folder)', () => {
@@ -36,7 +39,11 @@ describe('startTracking (plain folder)', () => {
     expect(diff).not.toContain('sub/b.txt')
   })
   it('skips node_modules and lists binary or large files by path only', async () => {
-    const d = folder({ 'node_modules/x.js': 'x', 'img.bin': Buffer.from([0, 1, 2]), 'big.txt': 'a' })
+    const d = folder({
+      'node_modules/x.js': 'x',
+      'img.bin': Buffer.from([0, 1, 2]),
+      'big.txt': 'a'
+    })
     const t = await startTracking(d)
     writeFileSync(join(d, 'node_modules/x.js'), 'changed')
     writeFileSync(join(d, 'img.bin'), Buffer.from([0, 9, 9]))

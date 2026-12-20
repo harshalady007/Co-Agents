@@ -9,7 +9,8 @@ const api: CoAgentsApi = {
   startRun: (config) => ipcRenderer.invoke(CHANNELS.start, config),
   stopRun: (id) => ipcRenderer.invoke(CHANNELS.stop, id),
   onRunEvent: (cb) => {
-    const listener = (_e: IpcRendererEvent, msg: { runId: string; event: RunEvent }): void => cb(msg.runId, msg.event)
+    const listener = (_e: IpcRendererEvent, msg: { runId: string; event: RunEvent }): void =>
+      cb(msg.runId, msg.event)
     ipcRenderer.on(CHANNELS.event, listener)
     return () => ipcRenderer.removeListener(CHANNELS.event, listener)
   },

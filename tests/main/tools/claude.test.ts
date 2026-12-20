@@ -6,7 +6,14 @@ import type { TurnRequest } from '../../../src/main/tools/types'
 import { fakeBinary } from '../../helpers/fakeBinary'
 
 const fx = (n: string): string => join(__dirname, '../../fixtures', n)
-const base = ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--no-session-persistence']
+const base = [
+  '-p',
+  '--output-format',
+  'stream-json',
+  '--verbose',
+  '--include-partial-messages',
+  '--no-session-persistence'
+]
 
 function req(binary: string, over: Partial<TurnRequest> = {}): TurnRequest & { chunks: string[] } {
   const chunks: string[] = []
@@ -26,14 +33,42 @@ function req(binary: string, over: Partial<TurnRequest> = {}): TurnRequest & { c
 
 describe('claudeArgs', () => {
   it('discussion mode has no tools', () => {
-    expect(claudeArgs({ role: 'lead', mode: 'discussion', extraArgs: [] })).toEqual([...base, '--tools', '', '--permission-mode', 'dontAsk'])
-    expect(claudeArgs({ role: 'reviewer', mode: 'discussion', extraArgs: [] })).toEqual([...base, '--tools', '', '--permission-mode', 'dontAsk'])
+    expect(claudeArgs({ role: 'lead', mode: 'discussion', extraArgs: [] })).toEqual([
+      ...base,
+      '--tools',
+      '',
+      '--permission-mode',
+      'dontAsk'
+    ])
+    expect(claudeArgs({ role: 'reviewer', mode: 'discussion', extraArgs: [] })).toEqual([
+      ...base,
+      '--tools',
+      '',
+      '--permission-mode',
+      'dontAsk'
+    ])
   })
   it('folder lead can edit, no shell', () => {
-    expect(claudeArgs({ role: 'lead', mode: 'folder', extraArgs: [] })).toEqual([...base, '--tools', 'Read,Edit,Write,Glob,Grep', '--permission-mode', 'acceptEdits'])
+    expect(claudeArgs({ role: 'lead', mode: 'folder', extraArgs: [] })).toEqual([
+      ...base,
+      '--tools',
+      'Read,Edit,Write,Glob,Grep',
+      '--permission-mode',
+      'acceptEdits'
+    ])
   })
   it('folder reviewer is read-only and extra args go last', () => {
-    expect(claudeArgs({ role: 'reviewer', mode: 'folder', extraArgs: ['--effort', 'high'] })).toEqual([...base, '--tools', 'Read,Glob,Grep', '--permission-mode', 'dontAsk', '--effort', 'high'])
+    expect(
+      claudeArgs({ role: 'reviewer', mode: 'folder', extraArgs: ['--effort', 'high'] })
+    ).toEqual([
+      ...base,
+      '--tools',
+      'Read,Glob,Grep',
+      '--permission-mode',
+      'dontAsk',
+      '--effort',
+      'high'
+    ])
   })
   it('never uses --bare', () => {
     expect(claudeArgs({ role: 'lead', mode: 'folder', extraArgs: [] })).not.toContain('--bare')
@@ -42,17 +77,31 @@ describe('claudeArgs', () => {
 
 describe('parseClaudeLine', () => {
   it('reads text deltas', () => {
-    expect(parseClaudeLine('{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Hi"}}}')).toEqual({ delta: 'Hi' })
+    expect(
+      parseClaudeLine(
+        '{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Hi"}}}'
+      )
+    ).toEqual({ delta: 'Hi' })
   })
   it('reads the final result', () => {
-    expect(parseClaudeLine('{"type":"result","subtype":"success","is_error":false,"result":"Done"}')).toEqual({ final: 'Done' })
+    expect(
+      parseClaudeLine('{"type":"result","subtype":"success","is_error":false,"result":"Done"}')
+    ).toEqual({ final: 'Done' })
   })
   it('reads error results', () => {
-    expect(parseClaudeLine('{"type":"result","subtype":"success","is_error":true,"result":"Claude usage limit reached"}')).toEqual({ error: 'Claude usage limit reached' })
-    expect(parseClaudeLine('{"type":"result","subtype":"error_max_turns","is_error":false}')).toEqual({ error: 'error_max_turns' })
+    expect(
+      parseClaudeLine(
+        '{"type":"result","subtype":"success","is_error":true,"result":"Claude usage limit reached"}'
+      )
+    ).toEqual({ error: 'Claude usage limit reached' })
+    expect(
+      parseClaudeLine('{"type":"result","subtype":"error_max_turns","is_error":false}')
+    ).toEqual({ error: 'error_max_turns' })
   })
   it('flags message starts and ignores junk', () => {
-    expect(parseClaudeLine('{"type":"stream_event","event":{"type":"message_start"}}')).toEqual({ messageStart: true })
+    expect(parseClaudeLine('{"type":"stream_event","event":{"type":"message_start"}}')).toEqual({
+      messageStart: true
+    })
     expect(parseClaudeLine('not json')).toEqual({})
     expect(parseClaudeLine('{"type":"assistant","message":{}}')).toEqual({})
   })
@@ -79,10 +128,16 @@ describe('claudeAdapter.runTurn', () => {
     const res = await claudeAdapter.runTurn(req(fb.path))
     expect(res).toMatchObject({ ok: false, error: { kind: 'not_signed_in' } })
     const fb2 = fakeBinary({ stderr: 'kaboom', exitCode: 2 })
-    expect(await claudeAdapter.runTurn(req(fb2.path))).toMatchObject({ ok: false, error: { kind: 'crashed' } })
+    expect(await claudeAdapter.runTurn(req(fb2.path))).toMatchObject({
+      ok: false,
+      error: { kind: 'crashed' }
+    })
   })
   it('missing binary -> not_installed', async () => {
-    expect(await claudeAdapter.runTurn(req('/no/such/claude'))).toMatchObject({ ok: false, error: { kind: 'not_installed' } })
+    expect(await claudeAdapter.runTurn(req('/no/such/claude'))).toMatchObject({
+      ok: false,
+      error: { kind: 'not_installed' }
+    })
   })
   it('discussion mode runs in a fresh temp dir that is removed afterwards', async () => {
     const fb = fakeBinary({ stdoutFile: fx('claude-success.jsonl') })
@@ -100,9 +155,15 @@ describe('claudeAdapter.runTurn', () => {
   })
   it('timeout and stop map to timeout and stopped', async () => {
     const slow = fakeBinary({ extraJs: 'setTimeout(()=>{}, 10000)' })
-    expect(await claudeAdapter.runTurn(req(slow.path, { timeoutMs: 200 }))).toMatchObject({ ok: false, error: { kind: 'timeout' } })
+    expect(await claudeAdapter.runTurn(req(slow.path, { timeoutMs: 200 }))).toMatchObject({
+      ok: false,
+      error: { kind: 'timeout' }
+    })
     const ac = new AbortController()
     setTimeout(() => ac.abort(), 150)
-    expect(await claudeAdapter.runTurn(req(slow.path, { signal: ac.signal }))).toMatchObject({ ok: false, error: { kind: 'stopped' } })
+    expect(await claudeAdapter.runTurn(req(slow.path, { signal: ac.signal }))).toMatchObject({
+      ok: false,
+      error: { kind: 'stopped' }
+    })
   })
 })

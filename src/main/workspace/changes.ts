@@ -31,7 +31,8 @@ async function readEntry(file: string): Promise<Entry | undefined> {
     if (!st.isFile()) return undefined
     if (st.size > MAX_TEXT_BYTES) return { kind: 'binary', size: st.size, mtimeMs: st.mtimeMs }
     const buf = await readFile(file)
-    if (buf.subarray(0, 8000).includes(0)) return { kind: 'binary', size: st.size, mtimeMs: st.mtimeMs }
+    if (buf.subarray(0, 8000).includes(0))
+      return { kind: 'binary', size: st.size, mtimeMs: st.mtimeMs }
     return { kind: 'text', content: buf.toString('utf8') }
   } catch {
     return undefined
@@ -73,7 +74,8 @@ async function snapshot(root: string, paths: string[]): Promise<Snapshot> {
 
 function sameEntry(a: Entry, b: Entry): boolean {
   if (a.kind === 'text' && b.kind === 'text') return a.content === b.content
-  if (a.kind === 'binary' && b.kind === 'binary') return a.size === b.size && a.mtimeMs === b.mtimeMs
+  if (a.kind === 'binary' && b.kind === 'binary')
+    return a.size === b.size && a.mtimeMs === b.mtimeMs
   return false
 }
 
@@ -90,7 +92,9 @@ function diffSnapshots(before: Snapshot, after: Snapshot): string[] {
     }
     const oldText = a?.kind === 'text' ? a.content : ''
     const newText = b?.kind === 'text' ? b.content : ''
-    parts.push(createTwoFilesPatch(a ? `a/${p}` : '/dev/null', b ? `b/${p}` : '/dev/null', oldText, newText))
+    parts.push(
+      createTwoFilesPatch(a ? `a/${p}` : '/dev/null', b ? `b/${p}` : '/dev/null', oldText, newText)
+    )
   }
   return parts
 }
@@ -101,7 +105,10 @@ export function capDiff(text: string): string {
 }
 
 function finish(parts: string[]): string {
-  const text = parts.filter((p) => p.trim()).join('\n').trim()
+  const text = parts
+    .filter((p) => p.trim())
+    .join('\n')
+    .trim()
   return text ? capDiff(text) : NO_CHANGES
 }
 

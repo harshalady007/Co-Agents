@@ -16,7 +16,8 @@ const BASE_ARGS = [
 export function claudeArgs(req: { role: Role; mode: Mode; extraArgs: string[] }): string[] {
   let tools: string[]
   if (req.mode === 'discussion') tools = ['--tools', '', '--permission-mode', 'dontAsk']
-  else if (req.role === 'lead') tools = ['--tools', 'Read,Edit,Write,Glob,Grep', '--permission-mode', 'acceptEdits']
+  else if (req.role === 'lead')
+    tools = ['--tools', 'Read,Edit,Write,Glob,Grep', '--permission-mode', 'acceptEdits']
   else tools = ['--tools', 'Read,Glob,Grep', '--permission-mode', 'dontAsk']
   return [...BASE_ARGS, ...tools, ...req.extraArgs]
 }
@@ -36,19 +37,30 @@ export function parseClaudeLine(line: string): ClaudeLine {
     return {}
   }
   if (!obj || typeof obj !== 'object') return {}
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON from the CLI
   const o = obj as Record<string, any>
   if (o.type === 'stream_event' && o.event) {
     if (o.event.type === 'message_start') return { messageStart: true }
     const d = o.event.delta
-    if (o.event.type === 'content_block_delta' && d?.type === 'text_delta' && typeof d.text === 'string') {
+    if (
+      o.event.type === 'content_block_delta' &&
+      d?.type === 'text_delta' &&
+      typeof d.text === 'string'
+    ) {
       return { delta: d.text }
     }
     return {}
   }
   if (o.type === 'result') {
-    const failed = o.is_error === true || (typeof o.subtype === 'string' && o.subtype.startsWith('error'))
+    const failed =
+      o.is_error === true || (typeof o.subtype === 'string' && o.subtype.startsWith('error'))
     if (failed) {
-      const msg = typeof o.result === 'string' && o.result ? o.result : Array.isArray(o.errors) && o.errors.length ? o.errors.join('; ') : String(o.subtype ?? 'error')
+      const msg =
+        typeof o.result === 'string' && o.result
+          ? o.result
+          : Array.isArray(o.errors) && o.errors.length
+            ? o.errors.join('; ')
+            : String(o.subtype ?? 'error')
       return { error: msg }
     }
     return { final: typeof o.result === 'string' ? o.result : '' }

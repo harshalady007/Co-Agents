@@ -32,7 +32,12 @@ export function terminalLaunch(
     const escaped = line.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
     return {
       command: 'osascript',
-      args: ['-e', `tell application "Terminal" to do script "${escaped}"`, '-e', 'tell application "Terminal" to activate']
+      args: [
+        '-e',
+        `tell application "Terminal" to do script "${escaped}"`,
+        '-e',
+        'tell application "Terminal" to activate'
+      ]
     }
   }
   if (platform === 'win32') {
@@ -56,7 +61,12 @@ export async function openLogin(
 ): Promise<{ opened: boolean; manualCommand: string }> {
   const [, ...args] = loginCommand(agent)
   const manualCommand = loginCommand(agent).join(' ')
-  const binary = await findBinary(agent, agent === 'claude' ? settings.claudePath : settings.codexPath, process.env, process.platform)
+  const binary = await findBinary(
+    agent,
+    agent === 'claude' ? settings.claudePath : settings.codexPath,
+    process.env,
+    process.platform
+  )
   if (!binary) return { opened: false, manualCommand }
   const launch = terminalLaunch(binary, args, process.platform, onPath)
   if (!launch) return { opened: false, manualCommand }

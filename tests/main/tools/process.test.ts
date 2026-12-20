@@ -13,7 +13,11 @@ describe('resolveSpawn', () => {
     })
   })
   it('wraps .cmd shims in cmd.exe with quoting on windows', () => {
-    const w = resolveSpawn('C:\\Users\\Ana María\\npm\\codex.cmd', ['-o', 'C:\\Temp Dir\\o.txt', ''], 'win32')
+    const w = resolveSpawn(
+      'C:\\Users\\Ana María\\npm\\codex.cmd',
+      ['-o', 'C:\\Temp Dir\\o.txt', ''],
+      'win32'
+    )
     expect(w.command.toLowerCase()).toMatch(/cmd\.exe$/)
     expect(w.args.join(' ')).toContain('"C:\\Users\\Ana María\\npm\\codex.cmd"')
     expect(w.args.join(' ')).toContain('"C:\\Temp Dir\\o.txt"')
@@ -34,7 +38,10 @@ describe('runProcess', () => {
     const lines: string[] = []
     const r = await runProcess({
       binary: node,
-      args: ['-e', "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{process.stdout.write('got:'+d+'\\nsecond')})"],
+      args: [
+        '-e',
+        "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{process.stdout.write('got:'+d+'\\nsecond')})"
+      ],
       cwd: process.cwd(),
       stdin: 'hello',
       timeoutMs: 5000,
@@ -47,8 +54,13 @@ describe('runProcess', () => {
   it('timeout kills and reports timedOut', async () => {
     const t0 = Date.now()
     const r = await runProcess({
-      binary: node, args: ['-e', 'setTimeout(()=>{},10000)'], cwd: process.cwd(), stdin: '',
-      timeoutMs: 200, signal: never, onLine: () => {}
+      binary: node,
+      args: ['-e', 'setTimeout(()=>{},10000)'],
+      cwd: process.cwd(),
+      stdin: '',
+      timeoutMs: 200,
+      signal: never,
+      onLine: () => {}
     })
     expect(r.timedOut).toBe(true)
     expect(Date.now() - t0).toBeLessThan(2000)
@@ -58,8 +70,13 @@ describe('runProcess', () => {
     setTimeout(() => ac.abort(), 100)
     const t0 = Date.now()
     const r = await runProcess({
-      binary: node, args: ['-e', 'setTimeout(()=>{},10000)'], cwd: process.cwd(), stdin: '',
-      timeoutMs: 5000, signal: ac.signal, onLine: () => {}
+      binary: node,
+      args: ['-e', 'setTimeout(()=>{},10000)'],
+      cwd: process.cwd(),
+      stdin: '',
+      timeoutMs: 5000,
+      signal: ac.signal,
+      onLine: () => {}
     })
     expect(r.aborted).toBe(true)
     expect(Date.now() - t0).toBeLessThan(2000)
@@ -68,23 +85,38 @@ describe('runProcess', () => {
     const ac = new AbortController()
     ac.abort()
     const r = await runProcess({
-      binary: node, args: ['-e', 'setTimeout(()=>{},10000)'], cwd: process.cwd(), stdin: '',
-      timeoutMs: 5000, signal: ac.signal, onLine: () => {}
+      binary: node,
+      args: ['-e', 'setTimeout(()=>{},10000)'],
+      cwd: process.cwd(),
+      stdin: '',
+      timeoutMs: 5000,
+      signal: ac.signal,
+      onLine: () => {}
     })
     expect(r.aborted).toBe(true)
   })
   it('captures stderr and exit code', async () => {
     const r = await runProcess({
-      binary: node, args: ['-e', "process.stderr.write('boom');process.exit(3)"], cwd: process.cwd(), stdin: '',
-      timeoutMs: 5000, signal: never, onLine: () => {}
+      binary: node,
+      args: ['-e', "process.stderr.write('boom');process.exit(3)"],
+      cwd: process.cwd(),
+      stdin: '',
+      timeoutMs: 5000,
+      signal: never,
+      onLine: () => {}
     })
     expect(r.exitCode).toBe(3)
     expect(r.stderr).toContain('boom')
   })
   it('reports a missing binary as spawnError instead of throwing', async () => {
     const r = await runProcess({
-      binary: '/no/such/binary', args: [], cwd: process.cwd(), stdin: '',
-      timeoutMs: 5000, signal: never, onLine: () => {}
+      binary: '/no/such/binary',
+      args: [],
+      cwd: process.cwd(),
+      stdin: '',
+      timeoutMs: 5000,
+      signal: never,
+      onLine: () => {}
     })
     expect(r.spawnError).toBeTruthy()
   })

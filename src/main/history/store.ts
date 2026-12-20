@@ -13,7 +13,8 @@ export interface HistoryStore {
 }
 
 export function createHistoryStore(dir: string): HistoryStore {
-  const fileFor = (id: string): string | undefined => (ID.test(id) ? join(dir, `${id}.json`) : undefined)
+  const fileFor = (id: string): string | undefined =>
+    ID.test(id) ? join(dir, `${id}.json`) : undefined
 
   const read = async (file: string): Promise<RunRecord | undefined> => {
     try {

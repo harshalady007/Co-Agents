@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { leadDraftPrompt, leadRevisePrompt, reviewPrompt } from '../../../src/main/orchestrator/prompts'
+import {
+  leadDraftPrompt,
+  leadRevisePrompt,
+  reviewPrompt
+} from '../../../src/main/orchestrator/prompts'
 
 describe('prompts', () => {
   it('review prompt demands both verdict forms', () => {

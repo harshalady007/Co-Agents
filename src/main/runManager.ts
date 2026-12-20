@@ -1,6 +1,14 @@
 import { randomUUID } from 'node:crypto'
 import { parse } from 'shell-quote'
-import { AGENT_LABEL, type AgentId, type RunConfig, type RunEvent, type RunRecord, type Settings, type ToolStatus } from '../shared/types'
+import {
+  AGENT_LABEL,
+  type AgentId,
+  type RunConfig,
+  type RunEvent,
+  type RunRecord,
+  type Settings,
+  type ToolStatus
+} from '../shared/types'
 import type { HistoryStore } from './history/store'
 import { runCollaboration } from './orchestrator/run'
 import type { ToolAdapter } from './tools/types'
@@ -33,11 +41,19 @@ export class RunManager {
   async start(config: RunConfig): Promise<string> {
     if (this.current) throw new Error('A task is already running')
     if (!config.task?.trim()) throw new Error('Type a task first')
-    if (config.mode === 'folder' && !config.folder) throw new Error('Choose a folder for folder mode')
-    const reserved = { id: randomUUID(), controller: new AbortController(), done: Promise.resolve() }
+    if (config.mode === 'folder' && !config.folder)
+      throw new Error('Choose a folder for folder mode')
+    const reserved = {
+      id: randomUUID(),
+      controller: new AbortController(),
+      done: Promise.resolve()
+    }
     this.current = reserved // reserve now so a double click can't start two runs
     try {
-      const [settings, statuses] = await Promise.all([this.deps.settings(), this.deps.getStatuses()])
+      const [settings, statuses] = await Promise.all([
+        this.deps.settings(),
+        this.deps.getStatuses()
+      ])
       const binaries = {} as Record<AgentId, string>
       for (const a of AGENTS) {
         const s = statuses[a]
@@ -46,23 +62,36 @@ export class RunManager {
         if (!s.path) throw new Error(`${AGENT_LABEL[a]} is not installed`)
         binaries[a] = s.path
       }
-      const tracker = config.mode === 'folder' && config.folder ? await this.deps.startTracking(config.folder) : undefined
+      const tracker =
+        config.mode === 'folder' && config.folder
+          ? await this.deps.startTracking(config.folder)
+          : undefined
 
       let saves = Promise.resolve()
       const save = (r: RunRecord): void => {
-        saves = saves.then(() => this.deps.history.save(r)).catch((err) => console.error('Saving history failed', err))
+        saves = saves
+          .then(() => this.deps.history.save(r))
+          .catch((err) => console.error('Saving history failed', err))
       }
       const { id, controller } = reserved
+      let finished: RunEvent | undefined
       reserved.done = runCollaboration({
         config,
         id,
         adapters: this.deps.adapters,
         binaries,
-        extraArgs: { claude: parseExtraArgs(settings.claudeExtraArgs), codex: parseExtraArgs(settings.codexExtraArgs) },
+        extraArgs: {
+          claude: parseExtraArgs(settings.claudeExtraArgs),
+          codex: parseExtraArgs(settings.codexExtraArgs)
+        },
         timeoutMs: settings.turnTimeoutMin * 60000,
         tracker,
         signal: controller.signal,
-        onEvent: (event) => this.deps.send({ runId: id, event }),
+        onEvent: (event) => {
+          // Hold `finished` back until the final record is on disk, so the history list is current.
+          if (event.type === 'finished') finished = event
+          else this.deps.send({ runId: id, event })
+        },
         onRecord: save
       })
         .then((record) => save(record))
@@ -70,6 +99,7 @@ export class RunManager {
         .then(() => saves)
         .finally(() => {
           if (this.current === reserved) this.current = undefined
+          if (finished) this.deps.send({ runId: id, event: finished })
         })
       return id
     } catch (err) {

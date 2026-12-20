@@ -5,7 +5,7 @@ const LEAD_INTRO =
 
 function leadModeNote(mode: Mode): string {
   return mode === 'folder'
-    ? 'You are working in a folder on the user\'s computer (your current directory). Edit files directly to do the task, keep every change inside this folder, then finish with a short summary of what you changed and why.'
+    ? "You are working in a folder on the user's computer (your current directory). Edit files directly to do the task, keep every change inside this folder, then finish with a short summary of what you changed and why."
     : 'Do not try to read or write files. Give a complete, self-contained answer the user can use as is.'
 }
 
@@ -37,7 +37,7 @@ export function leadRevisePrompt(
 
 export function reviewPrompt(task: string, mode: Mode, answer: string, changes?: string): string {
   const parts = [
-    'You are the reviewer in a two-AI team. Another AI (the lead) produced the answer below for the user\'s task. Do not edit any files and do not rewrite the answer yourself.',
+    "You are the reviewer in a two-AI team. Another AI (the lead) produced the answer below for the user's task. Do not edit any files and do not rewrite the answer yourself.",
     taskBlock(task),
     `## The lead's answer\n\n${answer}`
   ]

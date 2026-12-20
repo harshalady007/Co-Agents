@@ -12,7 +12,14 @@ export function sampleRecord(over: Partial<RunRecord> = {}): RunRecord {
     status: 'done',
     turns: [
       { round: 1, agent: 'claude', role: 'lead', text: 'Leaves fall', startedAt: 'x' },
-      { round: 1, agent: 'codex', role: 'reviewer', text: 'Nice\nVERDICT: APPROVED', verdict: 'APPROVED', startedAt: 'x' }
+      {
+        round: 1,
+        agent: 'codex',
+        role: 'reviewer',
+        text: 'Nice\nVERDICT: APPROVED',
+        verdict: 'APPROVED',
+        startedAt: 'x'
+      }
     ],
     final: { answer: 'Leaves fall', approved: true, rounds: 1 },
     ...over

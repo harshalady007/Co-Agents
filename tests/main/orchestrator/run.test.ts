@@ -20,12 +20,25 @@ function fake(id: AgentId, script: Script[]): ToolAdapter & { reqs: TurnRequest[
     }
   }
 }
-const ok = (text: string): Script => () => ({ ok: true, text })
+const ok =
+  (text: string): Script =>
+  () => ({ ok: true, text })
 
-function setup(claude: Script[], codex: Script[], over: Partial<RunConfig> = {}, extra: Record<string, unknown> = {}) {
+function setup(
+  claude: Script[],
+  codex: Script[],
+  over: Partial<RunConfig> = {},
+  extra: Record<string, unknown> = {}
+) {
   const adapters = { claude: fake('claude', claude), codex: fake('codex', codex) }
   const events: RunEvent[] = []
-  const config: RunConfig = { task: 'TASK', mode: 'discussion', lead: 'claude', maxRounds: 3, ...over }
+  const config: RunConfig = {
+    task: 'TASK',
+    mode: 'discussion',
+    lead: 'claude',
+    maxRounds: 3,
+    ...over
+  }
   const run = runCollaboration({
     config,
     id: 'run-1',
@@ -49,13 +62,21 @@ describe('runCollaboration', () => {
     expect(rec.final).toEqual({ answer: 'ANSWER', approved: true, rounds: 1 })
     expect(rec.status).toBe('done')
     expect(rec.reviewer).toBe('codex')
-    expect(adapters.claude.reqs[0]).toMatchObject({ role: 'lead', binary: '/bin/claude', extraArgs: ['--x'], mode: 'discussion' })
+    expect(adapters.claude.reqs[0]).toMatchObject({
+      role: 'lead',
+      binary: '/bin/claude',
+      extraArgs: ['--x'],
+      mode: 'discussion'
+    })
     expect(adapters.codex.reqs[0]).toMatchObject({ role: 'reviewer', binary: '/bin/codex' })
     expect(adapters.codex.reqs[0].prompt).toContain('ANSWER')
     expect(rec.turns[1].verdict).toBe('APPROVED')
   })
   it('changes needed then approved', async () => {
-    const { run, adapters } = setup([ok('V1'), ok('V2')], [ok('fix X\nVERDICT: CHANGES NEEDED'), ok('VERDICT: APPROVED')])
+    const { run, adapters } = setup(
+      [ok('V1'), ok('V2')],
+      [ok('fix X\nVERDICT: CHANGES NEEDED'), ok('VERDICT: APPROVED')]
+    )
     const rec = await run
     expect(rec.turns).toHaveLength(4)
     expect(adapters.claude.reqs[1].prompt).toMatch(/V1[\s\S]*fix X/)
@@ -63,10 +84,18 @@ describe('runCollaboration', () => {
   })
   it('never approved hits the cap', async () => {
     const nope = ok('still bad\nVERDICT: CHANGES NEEDED')
-    const { run } = setup([ok('A1'), ok('A2'), ok('A3')], [nope, nope, ok('last objections\nVERDICT: CHANGES NEEDED')])
+    const { run } = setup(
+      [ok('A1'), ok('A2'), ok('A3')],
+      [nope, nope, ok('last objections\nVERDICT: CHANGES NEEDED')]
+    )
     const rec = await run
     expect(rec.turns).toHaveLength(6)
-    expect(rec.final).toEqual({ answer: 'A3', approved: false, rounds: 3, openObjections: 'last objections\nVERDICT: CHANGES NEEDED' })
+    expect(rec.final).toEqual({
+      answer: 'A3',
+      approved: false,
+      rounds: 3,
+      openObjections: 'last objections\nVERDICT: CHANGES NEEDED'
+    })
   })
   it('maxRounds 1 means exactly two turns; out-of-range values are clamped', async () => {
     const nope = ok('VERDICT: CHANGES NEEDED')
@@ -86,7 +115,12 @@ describe('runCollaboration', () => {
   it('folder mode gives the reviewer the changes after each lead turn', async () => {
     let n = 0
     const tracker = { changes: async () => `DIFF-${++n}` }
-    const { run, adapters } = setup([ok('A1'), ok('A2')], [ok('VERDICT: CHANGES NEEDED'), ok('VERDICT: APPROVED')], { mode: 'folder', folder: '/w' }, { tracker })
+    const { run, adapters } = setup(
+      [ok('A1'), ok('A2')],
+      [ok('VERDICT: CHANGES NEEDED'), ok('VERDICT: APPROVED')],
+      { mode: 'folder', folder: '/w' },
+      { tracker }
+    )
     await run
     expect(adapters.codex.reqs[0].prompt).toContain('DIFF-1')
     expect(adapters.codex.reqs[1].prompt).toContain('DIFF-2')
@@ -100,7 +134,10 @@ describe('runCollaboration', () => {
   })
   it('a usage limit mid-run fails the run and keeps the turns so far', async () => {
     const { run } = setup(
-      [ok('A1'), () => ({ ok: false, error: { kind: 'usage_limit', message: 'limit' }, partialText: 'half' })],
+      [
+        ok('A1'),
+        () => ({ ok: false, error: { kind: 'usage_limit', message: 'limit' }, partialText: 'half' })
+      ],
       [ok('VERDICT: CHANGES NEEDED')]
     )
     const rec = await run
@@ -110,7 +147,10 @@ describe('runCollaboration', () => {
     expect(rec.final).toBeUndefined()
   })
   it('stop during the reviewer turn', async () => {
-    const { run } = setup([ok('A1')], [() => ({ ok: false, error: { kind: 'stopped', message: 'Stopped' }, partialText: '' })])
+    const { run } = setup(
+      [ok('A1')],
+      [() => ({ ok: false, error: { kind: 'stopped', message: 'Stopped' }, partialText: '' })]
+    )
     const rec = await run
     expect(rec.status).toBe('stopped')
     expect(rec.error?.kind).toBe('stopped')
@@ -119,23 +159,52 @@ describe('runCollaboration', () => {
   it('emits start, text, end per turn and one finished event', async () => {
     const { run, events } = setup([ok('A')], [ok('VERDICT: APPROVED')])
     const rec = await run
-    expect(events.map((e) => e.type)).toEqual(['turn_start', 'text', 'turn_end', 'turn_start', 'text', 'turn_end', 'finished'])
+    expect(events.map((e) => e.type)).toEqual([
+      'turn_start',
+      'text',
+      'turn_end',
+      'turn_start',
+      'text',
+      'turn_end',
+      'finished'
+    ])
     expect(events[1]).toEqual({ type: 'text', round: 1, agent: 'claude', role: 'lead', chunk: 'A' })
     expect(events[6]).toEqual({ type: 'finished', record: rec })
   })
   it('reports a snapshot of the record at start and after each turn', async () => {
     const snaps: number[] = []
-    await setup([ok('A')], [ok('VERDICT: APPROVED')], {}, { onRecord: (r: { turns: unknown[] }) => snaps.push(r.turns.length) }).run
+    await setup(
+      [ok('A')],
+      [ok('VERDICT: APPROVED')],
+      {},
+      { onRecord: (r: { turns: unknown[] }) => snaps.push(r.turns.length) }
+    ).run
     expect(snaps).toEqual([0, 1, 2])
   })
   it('an adapter that throws ends the run as failed/crashed instead of rejecting', async () => {
-    const rec = await setup([() => { throw new Error('mkdtemp failed') }], []).run
+    const rec = await setup(
+      [
+        () => {
+          throw new Error('mkdtemp failed')
+        }
+      ],
+      []
+    ).run
     expect(rec.status).toBe('failed')
     expect(rec.error).toMatchObject({ kind: 'crashed', message: 'mkdtemp failed', agent: 'claude' })
   })
   it('a tracker error is passed to the reviewer as a note, not a crash', async () => {
-    const tracker = { changes: async () => { throw new Error('EACCES') } }
-    const { run, adapters } = setup([ok('A')], [ok('VERDICT: APPROVED')], { mode: 'folder', folder: '/w' }, { tracker })
+    const tracker = {
+      changes: async () => {
+        throw new Error('EACCES')
+      }
+    }
+    const { run, adapters } = setup(
+      [ok('A')],
+      [ok('VERDICT: APPROVED')],
+      { mode: 'folder', folder: '/w' },
+      { tracker }
+    )
     expect((await run).status).toBe('done')
     expect(adapters.codex.reqs[0].prompt).toContain('could not read the file changes: EACCES')
   })

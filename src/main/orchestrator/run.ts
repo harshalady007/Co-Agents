@@ -44,24 +44,34 @@ export async function runCollaboration(opts: RunCollaborationOptions): Promise<R
   }
 
   /** Runs one turn; returns its text, or undefined after marking the run failed/stopped. */
-  const turn = async (round: number, agent: AgentId, role: Turn['role'], prompt: string): Promise<string | undefined> => {
+  const turn = async (
+    round: number,
+    agent: AgentId,
+    role: Turn['role'],
+    prompt: string
+  ): Promise<string | undefined> => {
     const t: Turn = { round, agent, role, text: '', startedAt: now() }
     opts.onEvent({ type: 'turn_start', round, agent, role })
-    const res: TurnResult = await opts.adapters[agent].runTurn({
-      prompt,
-      role,
-      mode: config.mode,
-      folder: config.folder,
-      binary: opts.binaries[agent],
-      extraArgs: opts.extraArgs[agent],
-      timeoutMs: opts.timeoutMs,
-      signal: opts.signal,
-      onText: (chunk) => opts.onEvent({ type: 'text', round, agent, role, chunk })
-    }).catch((err: unknown) => ({
-      ok: false as const,
-      error: { kind: 'crashed' as const, message: err instanceof Error ? err.message : String(err) },
-      partialText: ''
-    }))
+    const res: TurnResult = await opts.adapters[agent]
+      .runTurn({
+        prompt,
+        role,
+        mode: config.mode,
+        folder: config.folder,
+        binary: opts.binaries[agent],
+        extraArgs: opts.extraArgs[agent],
+        timeoutMs: opts.timeoutMs,
+        signal: opts.signal,
+        onText: (chunk) => opts.onEvent({ type: 'text', round, agent, role, chunk })
+      })
+      .catch((err: unknown) => ({
+        ok: false as const,
+        error: {
+          kind: 'crashed' as const,
+          message: err instanceof Error ? err.message : String(err)
+        },
+        partialText: ''
+      }))
     t.endedAt = now()
     if (res.ok) {
       t.text = res.text
@@ -92,9 +102,17 @@ export async function runCollaboration(opts: RunCollaborationOptions): Promise<R
       config.mode === 'folder' && opts.tracker
         ? await opts.tracker
             .changes()
-            .catch((err: unknown) => `(could not read the file changes: ${err instanceof Error ? err.message : String(err)})`)
+            .catch(
+              (err: unknown) =>
+                `(could not read the file changes: ${err instanceof Error ? err.message : String(err)})`
+            )
         : undefined
-    const reviewText = await turn(round, reviewer, 'reviewer', reviewPrompt(config.task, config.mode, answer, changes))
+    const reviewText = await turn(
+      round,
+      reviewer,
+      'reviewer',
+      reviewPrompt(config.task, config.mode, answer, changes)
+    )
     if (reviewText === undefined) return finish()
     review = reviewText
 

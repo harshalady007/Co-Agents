@@ -10,10 +10,12 @@ function sanitize(raw: unknown): Settings {
   if (typeof r.codexPath === 'string' && r.codexPath) s.codexPath = r.codexPath
   if (r.lead === 'claude' || r.lead === 'codex') s.lead = r.lead
   if (typeof r.maxRounds === 'number') s.maxRounds = clampRounds(r.maxRounds)
-  if (typeof r.turnTimeoutMin === 'number' && r.turnTimeoutMin > 0) s.turnTimeoutMin = Math.min(120, r.turnTimeoutMin)
+  if (typeof r.turnTimeoutMin === 'number' && r.turnTimeoutMin > 0)
+    s.turnTimeoutMin = Math.min(120, r.turnTimeoutMin)
   if (typeof r.claudeExtraArgs === 'string') s.claudeExtraArgs = r.claudeExtraArgs
   if (typeof r.codexExtraArgs === 'string') s.codexExtraArgs = r.codexExtraArgs
-  if (typeof r.folderWarningAcknowledged === 'boolean') s.folderWarningAcknowledged = r.folderWarningAcknowledged
+  if (typeof r.folderWarningAcknowledged === 'boolean')
+    s.folderWarningAcknowledged = r.folderWarningAcknowledged
   return s
 }
 
