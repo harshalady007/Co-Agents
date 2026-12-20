@@ -1,6 +1,6 @@
 {
   "name": "co-agents",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Claude and ChatGPT working together on your tasks",
   "main": "./out/main/index.js",
   "author": "Co-Agents",
